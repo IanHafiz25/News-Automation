@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+
+{% block title %}Email Settings - News Automation{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-envelope me-2"></i>Email Settings</h2>
+        <p class="text-muted">Configure daily news email summaries</p>
+    </div>
+</div>
+
+<!-- Email Configuration -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-cog me-2"></i>Email Configuration</h5>
+            </div>
+            <div class="card-body">
+                <form id="emailConfigForm">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="gmailEmail" class="form-label">Gmail Address</label>
+                            <input type="email" class="form-control" id="gmailEmail" placeholder="your-email@gmail.com" required>
+                            <div class="form-text">Your Gmail address for sending emails</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="recipientEmail" class="form-label">Recipient Email</label>
+                            <input type="email" class="form-control" id="recipientEmail" placeholder="recipient@gmail.com" required>
+                            <div class="form-text">Email address to receive news summaries</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="appPassword" class="form-label">Gmail App Password</label>
+                        <input type="password" class="form-control" id="appPassword" placeholder="Your 16-character app password" required>
+                        <div class="form-text">
+                            <a href="https://support.google.com/accounts/answer/185833" target="_blank">How to create Gmail App Password</a>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="scheduleTime" class="form-label">Send Time</label>
+                            <input type="time" class="form-control" id="scheduleTime" value="08:00" required>
+                            <div class="form-text">Daily time to send news summary</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="emailLimit" class="form-label">Articles per Email</label>
+                            <select class="form-select" id="emailLimit">
+                                <option value="10">10 articles</option>
+                                <option value="20" selected>20 articles</option>
+                                <option value="30">30 articles</option>
+                                <option value="50">50 articles</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="enableScheduling" checked>
+                            <label class="form-check-label" for="enableScheduling">
+                                Enable daily email scheduling
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="sendCategorySummaries">
+                            <label class="form-check-label" for="sendCategorySummaries">
+                                Send category-specific summaries (AI, Business, etc.)
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i>Save Configuration
+                        </button>
+                        <button type="button" class="btn btn-success" onclick="sendTestEmail()">
+                            <i class="fas fa-paper-plane me-1"></i>Send Test Email
+                        </button>
+                        <div class="dropdown">
+                            <button class="btn btn-info dropdown-toggle" type="button" id="categoryDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-tags me-1"></i>Send Category Email
+                            </button>
+                            <ul class="dropdown-menu" id="categoryDropdownMenu" aria-labelledby="categoryDropdown">
+                                <li><h6 class="dropdown-header">Available Categories</h6></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><span class="dropdown-item-text text-muted">Loading categories...</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle me-2"></i>Setup Instructions</h5>
+            </div>
+            <div class="card-body">
+                <h6>1. Enable 2-Factor Authentication</h6>
+                <p class="small">Go to your Google Account settings and enable 2FA</p>
+                
+                <h6>2. Generate App Password</h6>
+                <p class="small">Create a 16-character app password for this application</p>
+                
+                <h6>3. Configure Settings</h6>
+                <p class="small">Enter your Gmail credentials and preferred schedule time</p>
+                
+                <h6>4. Test Email</h6>
+                <p class="small">Send a test email to verify everything works</p>
+                
+                <div class="alert alert-info mt-3">
+                    <i class="fas fa-lightbulb me-1"></i>
+                    <strong>Tip:</strong> Emails are sent daily at your chosen time with the latest news from all configured sources.
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-bar me-2"></i>Email Statistics</h5>
+            </div>
+            <div class="card-body">
+                <div id="emailStats">
+                    <p class="text-muted">Loading statistics...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Email Templates Preview -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-eye me-2"></i>Email Template Preview</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-newspaper fa-2x text-primary mb-2"></i>
+                                <h6>Daily Summary</h6>
+                                <p class="small text-muted">Complete news overview with all categories</p>
+                                <button class="btn btn-sm btn-outline-primary" onclick="previewEmail('daily')">Preview</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-robot fa-2x text-success mb-2"></i>
+                                <h6>Category Summary</h6>
+                                <p class="small text-muted">Focused news for specific categories</p>
+                                <button class="btn btn-sm btn-outline-success" onclick="previewEmail('category')">Preview</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-exclamation-triangle fa-2x text-danger mb-2"></i>
+                                <h6>Breaking News</h6>
+                                <p class="small text-muted">Urgent news alerts</p>
+                                <button class="btn btn-sm btn-outline-danger" onclick="previewEmail('breaking')">Preview</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Load current configuration
+    document.addEventListener('DOMContentLoaded', function() {
+        loadEmailConfiguration();
+        loadEmailStatistics();
+        loadAvailableCategories();
+    });
+
+    function loadEmailConfiguration() {
+        // Load saved configuration from localStorage or API
+        const savedConfig = localStorage.getItem('emailConfig');
+        if (savedConfig) {
+            const config = JSON.parse(savedConfig);
+            document.getElementById('gmailEmail').value = config.gmailEmail || '';
+            document.getElementById('recipientEmail').value = config.recipientEmail || '';
+            document.getElementById('appPassword').value = config.appPassword || '';
+            document.getElementById('scheduleTime').value = config.scheduleTime || '08:00';
+            document.getElementById('emailLimit').value = config.emailLimit || '20';
+            document.getElementById('enableScheduling').checked = config.enableScheduling !== false;
+            document.getElementById('sendCategorySummaries').checked = config.sendCategorySummaries || false;
+        }
+    }
+
+    function saveEmailConfiguration() {
+        const config = {
+            gmailEmail: document.getElementById('gmailEmail').value,
+            recipientEmail: document.getElementById('recipientEmail').value,
+            appPassword: document.getElementById('appPassword').value,
+            scheduleTime: document.getElementById('scheduleTime').value,
+            emailLimit: document.getElementById('emailLimit').value,
+            enableScheduling: document.getElementById('enableScheduling').checked,
+            sendCategorySummaries: document.getElementById('sendCategorySummaries').checked
+        };
+        
+        localStorage.setItem('emailConfig', JSON.stringify(config));
+        
+        // Show success message
+        showAlert('Configuration saved successfully!', 'success');
+    }
+
+    async function sendTestEmail() {
+        const config = getEmailConfig();
+        if (!validateConfig(config)) return;
+        
+        showAlert('Sending test email...', 'info');
+        
+        try {
+            // Save configuration first
+            saveEmailConfiguration();
+            
+            // Send real API request
+            const response = await fetch('/api/send-test-email', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(config)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showAlert('Test email sent successfully! Check your inbox.', 'success');
+            } else {
+                showAlert(`Failed to send test email: ${result.message}`, 'danger');
+            }
+        } catch (error) {
+            showAlert(`Error sending test email: ${error.message}`, 'danger');
+        }
+    }
+
+    async function loadAvailableCategories() {
+        try {
+            const response = await fetch('/api/articles?limit=100');
+            const data = await response.json();
+            
+            if (data.articles) {
+                // Count articles by category
+                const categoryCounts = {};
+                data.articles.forEach(article => {
+                    const category = article.category || 'General';
+                    categoryCounts[category] = (categoryCounts[category] || 0) + 1;
+                });
+                
+                // Update dropdown menu
+                const dropdownMenu = document.getElementById('categoryDropdownMenu');
+                dropdownMenu.innerHTML = `
+                    <li><h6 class="dropdown-header">Available Categories</h6></li>
+                    <li><hr class="dropdown-divider"></li>
+                `;
+                
+                // Sort categories by count (descending)
+                const sortedCategories = Object.entries(categoryCounts)
+                    .sort(([,a], [,b]) => b - a);
+                
+                sortedCategories.forEach(([category, count]) => {
+                    const listItem = document.createElement('li');
+                    const link = document.createElement('a');
+                    link.className = 'dropdown-item';
+                    link.href = '#';
+                    link.innerHTML = `
+                        <i class="fas fa-tag me-2"></i>
+                        ${category}
+                        <span class="badge bg-primary ms-2">${count}</span>
+                    `;
+                    link.onclick = (e) => {
+                        e.preventDefault();
+                        sendCategoryEmail(category);
+                    };
+                    listItem.appendChild(link);
+                    dropdownMenu.appendChild(listItem);
+                });
+                
+                // Add empty categories (if any)
+                const allPossibleCategories = [
+                    'AI & Machine Learning', 'Technology', 'Business & Finance', 
+                    'Politics', 'Entertainment', 'Sports', 'Health & Science',
+                    'Environment', 'Education', 'General'
+                ];
+                
+                const emptyCategories = allPossibleCategories.filter(cat => !categoryCounts[cat]);
+                if (emptyCategories.length > 0) {
+                    dropdownMenu.appendChild(document.createElement('li')).innerHTML = '<hr class="dropdown-divider">';
+                    dropdownMenu.appendChild(document.createElement('li')).innerHTML = '<h6 class="dropdown-header">No Articles Available</h6>';
+                    
+                    emptyCategories.forEach(category => {
+                        const listItem = document.createElement('li');
+                        const span = document.createElement('span');
+                        span.className = 'dropdown-item-text text-muted';
+                        span.style.opacity = '0.5';
+                        span.innerHTML = `
+                            <i class="fas fa-tag me-2"></i>
+                            ${category}
+                            <span class="badge bg-secondary ms-2">0</span>
+                        `;
+                        listItem.appendChild(span);
+                        dropdownMenu.appendChild(listItem);
+                    });
+                }
+            }
+        } catch (error) {
+            console.error('Error loading categories:', error);
+            const dropdownMenu = document.getElementById('categoryDropdownMenu');
+            dropdownMenu.innerHTML = `
+                <li><h6 class="dropdown-header">Available Categories</h6></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><span class="dropdown-item-text text-danger">Error loading categories</span></li>
+            `;
+        }
+    }
+
+    async function sendCategoryEmail(category) {
+        const config = getEmailConfig();
+        if (!validateConfig(config)) return;
+        
+        showAlert(`Sending ${category} email...`, 'info');
+        
+        try {
+            // Save configuration first
+            saveEmailConfiguration();
+            
+            // Send real API request with credentials
+            const requestData = {
+                category: category,
+                gmailEmail: config.gmailEmail,
+                appPassword: config.appPassword,
+                recipientEmail: config.recipientEmail
+            };
+            
+            const response = await fetch('/api/send-category-email', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(requestData)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showAlert(`${category} email sent successfully! Check your inbox.`, 'success');
+            } else {
+                showAlert(`Failed to send ${category} email: ${result.message}`, 'danger');
+            }
+        } catch (error) {
+            showAlert(`Error sending ${category} email: ${error.message}`, 'danger');
+        }
+    }
+
+    function getEmailConfig() {
+        return {
+            gmailEmail: document.getElementById('gmailEmail').value,
+            recipientEmail: document.getElementById('recipientEmail').value,
+            appPassword: document.getElementById('appPassword').value,
+            scheduleTime: document.getElementById('scheduleTime').value,
+            emailLimit: document.getElementById('emailLimit').value,
+            enableScheduling: document.getElementById('enableScheduling').checked,
+            sendCategorySummaries: document.getElementById('sendCategorySummaries').checked
+        };
+    }
+
+    function validateConfig(config) {
+        if (!config.gmailEmail || !config.recipientEmail || !config.appPassword) {
+            showAlert('Please fill in all required fields', 'danger');
+            return false;
+        }
+        return true;
+    }
+
+    function loadEmailStatistics() {
+        // Simulate loading statistics
+        setTimeout(() => {
+            document.getElementById('emailStats').innerHTML = `
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h4 class="text-primary">0</h4>
+                        <small>Emails Sent</small>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-success">0</h4>
+                        <small>Success Rate</small>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted">Last sent: Never</small>
+                </div>
+            `;
+        }, 1000);
+    }
+
+    function previewEmail(type) {
+        showAlert(`Opening ${type} email preview...`, 'info');
+        // In a real implementation, this would open a modal with email preview
+    }
+
+    function showAlert(message, type) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        const container = document.querySelector('.container');
+        container.insertBefore(alertDiv, container.firstChild);
+        
+        // Auto-dismiss after 5 seconds
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+
+    // Form submission
+    document.getElementById('emailConfigForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        saveEmailConfiguration();
+    });
+</script>
+{% endblock %}

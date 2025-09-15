@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}News Sources - News Automation{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-rss me-2"></i>News Sources</h2>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSourceModal">
+                <i class="fas fa-plus me-1"></i>Add Source
+            </button>
+        </div>
+        
+        {% if sources %}
+            <div class="row">
+                {% for source in sources %}
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title">{{ source.name }}</h5>
+                                <span class="badge {% if source.enabled %}bg-success{% else %}bg-secondary{% endif %}">
+                                    {% if source.enabled %}Active{% else %}Inactive{% endif %}
+                                </span>
+                            </div>
+                            
+                            <p class="card-text">
+                                <small class="text-muted">
+                                    <i class="fas fa-link me-1"></i>
+                                    <a href="{{ source.url }}" target="_blank" class="text-decoration-none">
+                                        {{ source.url[:50] }}{% if source.url|length > 50 %}...{% endif %}
+                                    </a>
+                                </small>
+                            </p>
+                            
+                            <p class="card-text">
+                                <small class="text-muted">
+                                    <i class="fas fa-tag me-1"></i>Type: {{ source.type|upper }}
+                                </small>
+                            </p>
+                            
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-danger" onclick="removeSource('{{ source.name }}')">
+                                    <i class="fas fa-trash me-1"></i>Remove
+                                </button>
+                                <button class="btn btn-sm btn-outline-primary" onclick="testSource('{{ source.name }}', '{{ source.url }}')">
+                                    <i class="fas fa-test-tube me-1"></i>Test
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-rss fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">No news sources configured</h4>
+                <p class="text-muted">Add your first news source to start collecting articles.</p>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSourceModal">
+                    <i class="fas fa-plus me-1"></i>Add Source
+                </button>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Source Modal -->
+<div class="modal fade" id="addSourceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add News Source</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addSourceForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="sourceName" class="form-label">Source Name</label>
+                        <input type="text" class="form-control" id="sourceName" name="name" required>
+                        <div class="form-text">A friendly name for this news source (e.g., "BBC News")</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="sourceUrl" class="form-label">RSS Feed URL</label>
+                        <input type="url" class="form-control" id="sourceUrl" name="url" required>
+                        <div class="form-text">The RSS feed URL for this news source</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="sourceType" class="form-label">Source Type</label>
+                        <select class="form-select" id="sourceType" name="source_type">
+                            <option value="rss">RSS Feed</option>
+                            <option value="web">Web Scraping</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Source</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Add source form submission
+    document.getElementById('addSourceForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const button = this.querySelector('button[type="submit"]');
+        const originalText = button.innerHTML;
+        
+        button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Adding...';
+        button.disabled = true;
+        
+        try {
+            const response = await fetch('/api/sources', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showAlert('Source added successfully!', 'success');
+                // Close modal and reload page
+                const modal = bootstrap.Modal.getInstance(document.getElementById('addSourceModal'));
+                modal.hide();
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                showAlert('Failed to add source', 'danger');
+            }
+        } catch (error) {
+            console.error('Error adding source:', error);
+            showAlert('Error adding source', 'danger');
+        } finally {
+            button.innerHTML = originalText;
+            button.disabled = false;
+        }
+    });
+    
+    // Remove source function
+    async function removeSource(sourceName) {
+        if (!confirm(`Are you sure you want to remove "${sourceName}"?`)) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/sources/${encodeURIComponent(sourceName)}`, {
+                method: 'DELETE'
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showAlert('Source removed successfully!', 'success');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                showAlert('Failed to remove source', 'danger');
+            }
+        } catch (error) {
+            console.error('Error removing source:', error);
+            showAlert('Error removing source', 'danger');
+        }
+    }
+    
+    // Test source function
+    async function testSource(sourceName, sourceUrl) {
+        showAlert(`Testing connection to ${sourceName}...`, 'info');
+        
+        try {
+            // This would be a more sophisticated test in a real implementation
+            const response = await fetch(sourceUrl, { method: 'HEAD' });
+            
+            if (response.ok) {
+                showAlert(`Connection to ${sourceName} successful!`, 'success');
+            } else {
+                showAlert(`Connection to ${sourceName} failed (${response.status})`, 'warning');
+            }
+        } catch (error) {
+            console.error('Error testing source:', error);
+            showAlert(`Connection to ${sourceName} failed`, 'danger');
+        }
+    }
+</script>
+{% endblock %}

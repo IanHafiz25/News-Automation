@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+
+{% block title %}Home - News Automation{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-newspaper fa-2x mb-2"></i>
+                <h4>{{ stats.total_articles }}</h4>
+                <p class="mb-0">Total Articles</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-rss fa-2x mb-2"></i>
+                <h4>{{ stats.total_sources }}</h4>
+                <p class="mb-0">News Sources</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-check-circle fa-2x mb-2"></i>
+                <h4>{{ stats.enabled_sources }}</h4>
+                <p class="mb-0">Active Sources</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <i class="fas fa-tags fa-2x mb-2"></i>
+                <h4>{{ stats.categories|length }}</h4>
+                <p class="mb-0">Categories</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- News Selection and Filtering -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h5><i class="fas fa-filter me-2"></i>News Selection & Filtering</h5>
+                
+                <!-- Category Filter -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="categoryFilter" class="form-label">Filter by Category:</label>
+                        <select class="form-select" id="categoryFilter" onchange="filterByCategory()">
+                            <option value="">All Categories</option>
+                            {% for category in stats.categories %}
+                            <option value="{{ category }}">{{ category }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="sourceFilter" class="form-label">Filter by Source:</label>
+                        <select class="form-select" id="sourceFilter" onchange="filterBySource()">
+                            <option value="">All Sources</option>
+                            <option value="BBC News">BBC News</option>
+                            <option value="The Star Malaysia">The Star Malaysia</option>
+                            <option value="New Straits Times">New Straits Times</option>
+                            <option value="CNN">CNN</option>
+                            <option value="Reuters">Reuters</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Quick Category Buttons -->
+                <div class="mb-3">
+                    <label class="form-label">Quick Categories:</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('AI & Machine Learning')">
+                            <i class="fas fa-robot me-1"></i>AI & ML
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('Technology')">
+                            <i class="fas fa-laptop-code me-1"></i>Technology
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('Automation')">
+                            <i class="fas fa-cogs me-1"></i>Automation
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('Business & Finance')">
+                            <i class="fas fa-chart-line me-1"></i>Business
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('Science & Research')">
+                            <i class="fas fa-flask me-1"></i>Science
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('Politics')">
+                            <i class="fas fa-landmark me-1"></i>Politics
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="clearFilters()">
+                            <i class="fas fa-times me-1"></i>Clear All
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Search Box -->
+                <div class="row">
+                    <div class="col-md-8">
+                        <input type="text" class="form-control" id="searchBox" placeholder="Search articles by title or content..." onkeyup="searchArticles()">
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-primary w-100" onclick="updateNews()">
+                            <i class="fas fa-sync-alt me-1"></i>Update News
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- News Articles Grid -->
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2><i class="fas fa-newspaper me-2"></i>Latest News</h2>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary btn-sm" onclick="toggleView('grid')" id="gridViewBtn">
+                    <i class="fas fa-th me-1"></i>Grid
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" onclick="toggleView('list')" id="listViewBtn">
+                    <i class="fas fa-list me-1"></i>List
+                </button>
+            </div>
+        </div>
+        
+        <div id="articlesContainer">
+            {% if articles %}
+                <div class="row" id="articlesGrid">
+                    {% for article in articles %}
+                    <div class="col-md-6 col-lg-4 mb-4 article-item" 
+                         data-category="{{ article.category }}" 
+                         data-source="{{ article.source }}"
+                         data-title="{{ article.title|lower }}"
+                         data-content="{{ article.content|lower }}">
+                        <div class="card article-card h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="badge bg-primary source-badge">{{ article.source }}</span>
+                                    <span class="badge bg-info category-badge">{{ article.category }}</span>
+                                </div>
+                                
+                                <h5 class="card-title">
+                                    <a href="/article/{{ article.id }}" class="text-decoration-none text-dark">
+                                        {{ article.title[:100] }}{% if article.title|length > 100 %}...{% endif %}
+                                    </a>
+                                </h5>
+                                
+                                <p class="card-text text-muted">
+                                    {{ article.content[:150] }}{% if article.content|length > 150 %}...{% endif %}
+                                </p>
+                                
+                                <div class="article-meta">
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock me-1"></i>
+                                        <span class="published-time" data-time="{{ article.published }}">
+                                            {{ article.published }}
+                                        </span>
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="card-footer bg-transparent">
+                                <a href="{{ article.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-external-link-alt me-1"></i>Read Original
+                                </a>
+                                <a href="/article/{{ article.id }}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-eye me-1"></i>View Details
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-newspaper fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">No articles available</h4>
+                    <p class="text-muted">Click "Update News" to fetch the latest articles from your configured sources.</p>
+                    <button class="btn btn-primary" onclick="updateNews()">
+                        <i class="fas fa-sync-alt me-1"></i>Update News
+                    </button>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Category Statistics -->
+{% if stats.categories %}
+<div class="row mt-5">
+    <div class="col-12">
+        <h3><i class="fas fa-chart-pie me-2"></i>Category Distribution</h3>
+        <div class="row">
+            {% for category in stats.categories %}
+            <div class="col-md-3 col-sm-6 mb-2">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h6 class="card-title">{{ category }}</h6>
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('{{ category }}')">
+                            View Articles
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentView = 'grid';
+    let currentFilters = {
+        category: '',
+        source: '',
+        search: ''
+    };
+
+    // Filter functions
+    function filterByCategory() {
+        const category = document.getElementById('categoryFilter').value;
+        currentFilters.category = category;
+        applyFilters();
+    }
+
+    function filterBySource() {
+        const source = document.getElementById('sourceFilter').value;
+        currentFilters.source = source;
+        applyFilters();
+    }
+
+    function filterByQuickCategory(category) {
+        document.getElementById('categoryFilter').value = category;
+        currentFilters.category = category;
+        applyFilters();
+    }
+
+    function searchArticles() {
+        const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+        currentFilters.search = searchTerm;
+        applyFilters();
+    }
+
+    function clearFilters() {
+        document.getElementById('categoryFilter').value = '';
+        document.getElementById('sourceFilter').value = '';
+        document.getElementById('searchBox').value = '';
+        currentFilters = { category: '', source: '', search: '' };
+        applyFilters();
+    }
+
+    function applyFilters() {
+        const articles = document.querySelectorAll('.article-item');
+        let visibleCount = 0;
+
+        articles.forEach(article => {
+            const category = article.dataset.category;
+            const source = article.dataset.source;
+            const title = article.dataset.title;
+            const content = article.dataset.content;
+
+            let show = true;
+
+            // Category filter
+            if (currentFilters.category && category !== currentFilters.category) {
+                show = false;
+            }
+
+            // Source filter
+            if (currentFilters.source && source !== currentFilters.source) {
+                show = false;
+            }
+
+            // Search filter
+            if (currentFilters.search) {
+                const searchTerm = currentFilters.search;
+                if (!title.includes(searchTerm) && !content.includes(searchTerm)) {
+                    show = false;
+                }
+            }
+
+            if (show) {
+                article.style.display = 'block';
+                visibleCount++;
+            } else {
+                article.style.display = 'none';
+            }
+        });
+
+        // Update visible count
+        const container = document.getElementById('articlesContainer');
+        let countElement = document.getElementById('visibleCount');
+        if (!countElement) {
+            countElement = document.createElement('div');
+            countElement.id = 'visibleCount';
+            countElement.className = 'alert alert-info';
+            container.insertBefore(countElement, container.firstChild);
+        }
+        countElement.innerHTML = `<i class="fas fa-info-circle me-1"></i>Showing ${visibleCount} articles`;
+
+        // Hide count if no filters applied
+        if (!currentFilters.category && !currentFilters.source && !currentFilters.search) {
+            countElement.style.display = 'none';
+        } else {
+            countElement.style.display = 'block';
+        }
+    }
+
+    // View toggle functions
+    function toggleView(view) {
+        currentView = view;
+        const articlesGrid = document.getElementById('articlesGrid');
+        
+        if (view === 'list') {
+            articlesGrid.className = 'row';
+            document.querySelectorAll('.article-item').forEach(item => {
+                item.className = 'col-12 mb-3 article-item';
+            });
+            document.getElementById('gridViewBtn').classList.remove('active');
+            document.getElementById('listViewBtn').classList.add('active');
+        } else {
+            articlesGrid.className = 'row';
+            document.querySelectorAll('.article-item').forEach(item => {
+                item.className = 'col-md-6 col-lg-4 mb-4 article-item';
+            });
+            document.getElementById('listViewBtn').classList.remove('active');
+            document.getElementById('gridViewBtn').classList.add('active');
+        }
+    }
+
+    // Format all published times
+    document.addEventListener('DOMContentLoaded', function() {
+        const timeElements = document.querySelectorAll('.published-time');
+        timeElements.forEach(element => {
+            const timeString = element.getAttribute('data-time');
+            element.textContent = formatRelativeTime(timeString);
+        });
+
+        // Set default view
+        document.getElementById('gridViewBtn').classList.add('active');
+    });
+</script>
+{% endblock %}

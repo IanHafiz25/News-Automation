@@ -1,0 +1,365 @@
+{% extends "base.html" %}
+
+{% block title %}Articles - News Automation{% endblock %}
+
+{% block content %}
+<!-- Enhanced Filtering and Selection -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h5><i class="fas fa-filter me-2"></i>Advanced News Selection</h5>
+                
+                <!-- Filter Controls -->
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <label for="categoryFilter" class="form-label">Category:</label>
+                        <select class="form-select" id="categoryFilter" onchange="filterByCategory()">
+                            <option value="">All Categories</option>
+                            {% for category in categories %}
+                            <option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="sourceFilter" class="form-label">Source:</label>
+                        <select class="form-select" id="sourceFilter" onchange="filterBySource()">
+                            <option value="">All Sources</option>
+                            <option value="BBC News">BBC News</option>
+                            <option value="The Star Malaysia">The Star Malaysia</option>
+                            <option value="New Straits Times">New Straits Times</option>
+                            <option value="CNN">CNN</option>
+                            <option value="Reuters">Reuters</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="sortBy" class="form-label">Sort By:</label>
+                        <select class="form-select" id="sortBy" onchange="sortArticles()">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="title">Title A-Z</option>
+                            <option value="source">Source</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="limitSelect" class="form-label">Show:</label>
+                        <select class="form-select" id="limitSelect" onchange="changeLimit()">
+                            <option value="10">10 articles</option>
+                            <option value="25" selected>25 articles</option>
+                            <option value="50">50 articles</option>
+                            <option value="100">100 articles</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Quick Category Buttons -->
+                <div class="mb-3">
+                    <label class="form-label">Quick Categories:</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('AI & Machine Learning')">
+                            <i class="fas fa-robot me-1"></i>AI & ML
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('Technology')">
+                            <i class="fas fa-laptop-code me-1"></i>Technology
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('Automation')">
+                            <i class="fas fa-cogs me-1"></i>Automation
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('Business & Finance')">
+                            <i class="fas fa-chart-line me-1"></i>Business
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('Science & Research')">
+                            <i class="fas fa-flask me-1"></i>Science
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="filterByQuickCategory('Politics')">
+                            <i class="fas fa-landmark me-1"></i>Politics
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="clearFilters()">
+                            <i class="fas fa-times me-1"></i>Clear All
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Search and Actions -->
+                <div class="row">
+                    <div class="col-md-8">
+                        <input type="text" class="form-control" id="searchBox" placeholder="Search articles by title or content..." onkeyup="searchArticles()">
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary" onclick="updateNews()">
+                                <i class="fas fa-sync-alt me-1"></i>Update
+                            </button>
+                            <button class="btn btn-outline-secondary" onclick="toggleView('grid')" id="gridViewBtn">
+                                <i class="fas fa-th me-1"></i>Grid
+                            </button>
+                            <button class="btn btn-outline-secondary" onclick="toggleView('list')" id="listViewBtn">
+                                <i class="fas fa-list me-1"></i>List
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Articles Display -->
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2><i class="fas fa-newspaper me-2"></i>All Articles</h2>
+            <div id="articleCount" class="text-muted">
+                Loading articles...
+            </div>
+        </div>
+        
+        <div id="articlesContainer">
+            {% if articles %}
+                <div class="row" id="articlesGrid">
+                    {% for article in articles %}
+                    <div class="col-12 mb-3 article-item" 
+                         data-category="{{ article.category }}" 
+                         data-source="{{ article.source }}"
+                         data-title="{{ article.title|lower }}"
+                         data-content="{{ article.content|lower }}"
+                         data-published="{{ article.published }}">
+                        <div class="card article-card">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <span class="badge bg-primary source-badge">{{ article.source }}</span>
+                                            <span class="badge bg-info category-badge">{{ article.category }}</span>
+                                        </div>
+                                        
+                                        <h5 class="card-title">
+                                            <a href="/article/{{ article.id }}" class="text-decoration-none text-dark">
+                                                {{ article.title }}
+                                            </a>
+                                        </h5>
+                                        
+                                        <p class="card-text text-muted">
+                                            {{ article.content[:300] }}{% if article.content|length > 300 %}...{% endif %}
+                                        </p>
+                                        
+                                        <div class="article-meta">
+                                            <small class="text-muted">
+                                                <i class="fas fa-clock me-1"></i>
+                                                <span class="published-time" data-time="{{ article.published }}">
+                                                    {{ article.published }}
+                                                </span>
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 text-md-end">
+                                        <div class="d-flex flex-column gap-2">
+                                            <a href="/article/{{ article.id }}" class="btn btn-primary">
+                                                <i class="fas fa-eye me-1"></i>View Details
+                                            </a>
+                                            <a href="{{ article.url }}" target="_blank" class="btn btn-outline-primary">
+                                                <i class="fas fa-external-link-alt me-1"></i>Read Original
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-newspaper fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted">No articles found</h4>
+                    {% if selected_category %}
+                    <p class="text-muted">No articles found in the "{{ selected_category }}" category.</p>
+                    <a href="/articles" class="btn btn-outline-primary">View All Articles</a>
+                    {% else %}
+                    <p class="text-muted">No articles available. Click "Update" to fetch the latest articles.</p>
+                    <button class="btn btn-primary" onclick="updateNews()">
+                        <i class="fas fa-sync-alt me-1"></i>Update News
+                    </button>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentView = 'list';
+    let currentFilters = {
+        category: '',
+        source: '',
+        search: '',
+        sort: 'newest',
+        limit: 25
+    };
+
+    // Filter functions
+    function filterByCategory() {
+        const category = document.getElementById('categoryFilter').value;
+        currentFilters.category = category;
+        applyFilters();
+    }
+
+    function filterBySource() {
+        const source = document.getElementById('sourceFilter').value;
+        currentFilters.source = source;
+        applyFilters();
+    }
+
+    function filterByQuickCategory(category) {
+        document.getElementById('categoryFilter').value = category;
+        currentFilters.category = category;
+        applyFilters();
+    }
+
+    function searchArticles() {
+        const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+        currentFilters.search = searchTerm;
+        applyFilters();
+    }
+
+    function sortArticles() {
+        const sortBy = document.getElementById('sortBy').value;
+        currentFilters.sort = sortBy;
+        applyFilters();
+    }
+
+    function changeLimit() {
+        const limit = document.getElementById('limitSelect').value;
+        currentFilters.limit = parseInt(limit);
+        applyFilters();
+    }
+
+    function clearFilters() {
+        document.getElementById('categoryFilter').value = '';
+        document.getElementById('sourceFilter').value = '';
+        document.getElementById('searchBox').value = '';
+        document.getElementById('sortBy').value = 'newest';
+        document.getElementById('limitSelect').value = '25';
+        currentFilters = { category: '', source: '', search: '', sort: 'newest', limit: 25 };
+        applyFilters();
+    }
+
+    function applyFilters() {
+        const articles = document.querySelectorAll('.article-item');
+        let visibleArticles = [];
+
+        // Filter articles
+        articles.forEach(article => {
+            const category = article.dataset.category;
+            const source = article.dataset.source;
+            const title = article.dataset.title;
+            const content = article.dataset.content;
+
+            let show = true;
+
+            // Category filter
+            if (currentFilters.category && category !== currentFilters.category) {
+                show = false;
+            }
+
+            // Source filter
+            if (currentFilters.source && source !== currentFilters.source) {
+                show = false;
+            }
+
+            // Search filter
+            if (currentFilters.search) {
+                const searchTerm = currentFilters.search;
+                if (!title.includes(searchTerm) && !content.includes(searchTerm)) {
+                    show = false;
+                }
+            }
+
+            if (show) {
+                visibleArticles.push(article);
+            }
+        });
+
+        // Sort articles
+        visibleArticles.sort((a, b) => {
+            switch (currentFilters.sort) {
+                case 'newest':
+                    return new Date(b.dataset.published) - new Date(a.dataset.published);
+                case 'oldest':
+                    return new Date(a.dataset.published) - new Date(b.dataset.published);
+                case 'title':
+                    return a.dataset.title.localeCompare(b.dataset.title);
+                case 'source':
+                    return a.dataset.source.localeCompare(b.dataset.source);
+                default:
+                    return 0;
+            }
+        });
+
+        // Limit articles
+        visibleArticles = visibleArticles.slice(0, currentFilters.limit);
+
+        // Hide all articles first
+        articles.forEach(article => {
+            article.style.display = 'none';
+        });
+
+        // Show filtered articles
+        visibleArticles.forEach(article => {
+            article.style.display = 'block';
+        });
+
+        // Update count
+        updateArticleCount(visibleArticles.length, articles.length);
+    }
+
+    function updateArticleCount(visible, total) {
+        const countElement = document.getElementById('articleCount');
+        if (visible === total) {
+            countElement.textContent = `${total} articles`;
+        } else {
+            countElement.textContent = `${visible} of ${total} articles`;
+        }
+    }
+
+    // View toggle functions
+    function toggleView(view) {
+        currentView = view;
+        const articlesGrid = document.getElementById('articlesGrid');
+        
+        if (view === 'grid') {
+            articlesGrid.className = 'row';
+            document.querySelectorAll('.article-item').forEach(item => {
+                item.className = 'col-md-6 col-lg-4 mb-4 article-item';
+            });
+            document.getElementById('gridViewBtn').classList.add('active');
+            document.getElementById('listViewBtn').classList.remove('active');
+        } else {
+            articlesGrid.className = 'row';
+            document.querySelectorAll('.article-item').forEach(item => {
+                item.className = 'col-12 mb-3 article-item';
+            });
+            document.getElementById('listViewBtn').classList.add('active');
+            document.getElementById('gridViewBtn').classList.remove('active');
+        }
+    }
+
+    // Format all published times
+    document.addEventListener('DOMContentLoaded', function() {
+        const timeElements = document.querySelectorAll('.published-time');
+        timeElements.forEach(element => {
+            const timeString = element.getAttribute('data-time');
+            element.textContent = formatRelativeTime(timeString);
+        });
+
+        // Set default view
+        document.getElementById('listViewBtn').classList.add('active');
+        
+        // Initialize count
+        const articles = document.querySelectorAll('.article-item');
+        updateArticleCount(articles.length, articles.length);
+    });
+</script>
+{% endblock %}
