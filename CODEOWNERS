@@ -2,22 +2,22 @@
 # This file defines who can approve changes to different parts of the codebase
 
 # All files require approval from the repository owner
-* @YOUR_GITHUB_USERNAME
+* @IanHafiz25
 
 # Core source code requires approval
-/src/ @YOUR_GITHUB_USERNAME
-/mcp_server/ @YOUR_GITHUB_USERNAME
-/web_ui/ @YOUR_GITHUB_USERNAME
+/src/ @IanHafiz25
+/mcp_server/ @IanHafiz25
+/web_ui/ @IanHafiz25
 
 # Configuration files require approval
-requirements.txt @YOUR_GITHUB_USERNAME
-*.env.example @YOUR_GITHUB_USERNAME
-.gitignore @YOUR_GITHUB_USERNAME
+requirements.txt @IanHafiz25
+*.env.example @IanHafiz25
+.gitignore @IanHafiz25
 
 # Documentation requires approval
-README.md @YOUR_GITHUB_USERNAME
-LICENSE @YOUR_GITHUB_USERNAME
-*.md @YOUR_GITHUB_USERNAME
+README.md @IanHafiz25
+LICENSE @IanHafiz25
+*.md @IanHafiz25
 
 # Scripts require approval
-/scripts/ @YOUR_GITHUB_USERNAME
+/scripts/ @IanHafiz25
