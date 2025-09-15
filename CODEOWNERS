@@ -1,0 +1,23 @@
+# Global News Automation System - Code Owners
+# This file defines who can approve changes to different parts of the codebase
+
+# All files require approval from the repository owner
+* @YOUR_GITHUB_USERNAME
+
+# Core source code requires approval
+/src/ @YOUR_GITHUB_USERNAME
+/mcp_server/ @YOUR_GITHUB_USERNAME
+/web_ui/ @YOUR_GITHUB_USERNAME
+
+# Configuration files require approval
+requirements.txt @YOUR_GITHUB_USERNAME
+*.env.example @YOUR_GITHUB_USERNAME
+.gitignore @YOUR_GITHUB_USERNAME
+
+# Documentation requires approval
+README.md @YOUR_GITHUB_USERNAME
+LICENSE @YOUR_GITHUB_USERNAME
+*.md @YOUR_GITHUB_USERNAME
+
+# Scripts require approval
+/scripts/ @YOUR_GITHUB_USERNAME
